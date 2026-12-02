@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faceprint · Verify your identity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mist: #eef1f4;
+    --card: #ffffff;
+    --ink: #0e1b26;
+    --steel: #5a6975;
+    --line: #d5dce2;
+    --iris: #3438d1;
+    --iris-soft: #eceefc;
+    --ok: #0f8a5f;
+    --bad: #c2362b;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--mist); color: var(--ink);
+    font-family: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+    display: flex; flex-direction: column;
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 24px; }
+  .mark { font-weight: 700; font-size: 1.1rem; letter-spacing: -0.01em; }
+  .ref { color: var(--steel); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  main { flex: 1; display: grid; place-items: start center; padding: 8px 16px 32px; }
+  .flow { width: 100%; max-width: 480px; }
+  .screen {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 32px 28px;
+  }
+  @media (max-width: 480px) { .screen { padding: 24px 18px; } }
+  h1 { font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 10px; }
+  .lede { color: var(--steel); margin: 0 0 22px; }
+  .foot { color: var(--steel); font-size: 0.88rem; text-align: center; margin: 16px 8px 0; }
+
+  label { display: block; font-weight: 500; margin-bottom: 6px; }
+  input[type="email"] {
+    width: 100%; padding: 12px 14px; font: inherit; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  }
+  .btn {
+    display: block; width: 100%; padding: 13px 16px; font: inherit; font-weight: 700; text-align: center;
+    border-radius: 8px; border: 1px solid transparent; cursor: pointer;
+  }
+  .btn + .btn { margin-top: 10px; }
+  .btn.primary { background: var(--iris); color: #fff; }
+  .btn.quiet { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .linkbtn { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--iris); text-decoration: underline; cursor: pointer; }
+  .msg { min-height: 1.5em; margin: 12px 0 0; color: var(--bad); font-weight: 500; }
+  .fine { color: var(--steel); font-size: 0.92rem; margin: 16px 0 0; }
+
+  .facts { margin: 0 0 20px; border-top: 1px solid var(--line); }
+  .facts div { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { font-weight: 700; margin-bottom: 2px; }
+  .facts dd { margin: 0; color: var(--steel); }
+  .agree { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 18px; font-weight: 400; cursor: pointer; }
+  .agree input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--iris); flex: none; }
+
+  .tips { margin: 0 0 22px; padding: 0; list-style: none; }
+  .tips li { padding: 10px 0 10px 28px; position: relative; border-bottom: 1px solid var(--line); }
+  .tips li:first-child { border-top: 1px solid var(--line); }
+  .tips li::before { content: ""; position: absolute; left: 4px; top: 17px; width: 9px; height: 9px; border-radius: 50%; background: var(--iris); }
+
+  .step-count { color: var(--steel); font-size: 0.92rem; text-align: center; margin: 0 0 6px; }
+  .step-title { font-size: 1.4rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; text-align: center; margin: 0 0 4px; }
+  .step-sub { color: var(--steel); text-align: center; margin: 0 0 14px; min-height: 1.5em; }
+  .stage { position: relative; aspect-ratio: 10 / 11; width: 100%; max-width: 400px; margin: 0 auto 14px; background: #fff; overflow: hidden; }
+  .stage video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; background: #fff; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  details.tech { margin: 6px 0 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  details.tech summary { cursor: pointer; color: var(--steel); font-size: 0.92rem; }
+  dl.readings { margin: 8px 0 0; }
+  dl.readings div { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.92rem; }
+  dl.readings dt { color: var(--steel); }
+  dl.readings dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .center { text-align: center; }
+  .spinner {
+    width: 46px; height: 46px; margin: 12px auto 22px; border-radius: 50%;
+    border: 4px solid var(--line); border-top-color: var(--iris); animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .badge { width: 60px; height: 60px; margin: 4px auto 18px; border-radius: 50%; display: grid; place-items: center; }
+  .badge svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .badge.ok { background: var(--ok); }
+  .badge.bad { background: var(--bad); }
+  .badge.neutral { background: var(--steel); }
+  .reference { margin: 18px 0 20px; padding: 10px 12px; background: var(--mist); border-radius: 8px; color: var(--steel); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+
+  button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--iris); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-top-color: var(--iris); border-right-color: var(--iris); } }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="mark">Faceprint</span>
+  <span class="ref" id="ref" hidden></span>
+</header>
+
+<main>
+  <div class="flow">
+
+    <section class="screen" id="s-invite">
+      <h1>Verify your identity</h1>
+      <p class="lede">Enter your email and we'll send you a one-time link to start.</p>
+      <form id="invite-form" novalidate>
+        <label for="email">Email address</label>
+        <input id="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
+        <p class="msg" id="invite-msg" role="alert"></p>
+        <button class="btn primary" id="invite-btn" type="submit">Email me a link</button>
+      </form>
+      <p class="fine">The link expires in 15 minutes and works once.</p>
+    </section>
+
+    <section class="screen center" id="s-sent" hidden>
+      <h1>Check your email</h1>
+      <p class="lede">We sent a link to <strong id="sent-email"></strong>. Open it on this device to continue.</p>
+      <p class="fine" id="console-note" hidden>Email isn't set up on this server yet, so the link was printed in the server console.</p>
+      <p class="fine"><button class="linkbtn" id="again" type="button">Use a different email</button></p>
+    </section>
+
+    <section class="screen" id="s-consent" hidden>
+      <h1>Before you start</h1>
+      <p class="lede">Please review how your face data is handled.</p>
+      <dl class="facts">
+        <div><dt>What we collect</dt><dd>A few photos of your face, taken from your camera during the scan.</dd></div>
+        <div><dt>How it's used</dt><dd id="use-text"></dd></div>
+        <div><dt>What we keep</dt><dd>The photos are discarded right after processing. A numeric faceprint is stored encrypted until the service operator deletes it.</dd></div>
+      </dl>
+      <label class="agree" for="agree">
+        <input type="checkbox" id="agree">
+        <span>I agree to the collection and processing of my facial biometric data as described above.</span>
+      </label>
+      <p class="msg" id="consent-msg" role="alert"></p>
+      <button class="btn primary" id="consent-btn" type="button" disabled>Continue</button>
+      <button class="btn quiet" type="button" data-cancel>Cancel</button>
+    </section>
+
+    <section class="screen" id="s-camera" hidden>
+      <h1>Allow camera access</h1>
+      <p class="lede">We need your camera to check that you're a real person. Your browser will ask for permission.</p>
+      <ul class="tips">
+        <li>Find a well-lit spot, with light on your face.</li>
+        <li>Take off sunglasses and hats.</li>
+        <li>Make sure you're the only one in view.</li>
+      </ul>
+      <p class="msg" id="cam-msg" role="alert"></p>
+      <button class="btn primary" id="cam-btn" type="button">Enable camera</button>
+      <button class="btn quiet" type="button" data-cancel>Cancel</button>
+    </section>
+
+    <section class="screen" id="s-capture" hidden>
+      <p class="step-count" id="step-count"></p>
+      <h1 class="step-title" id="step-title"></h1>
+      <p class="step-sub" id="step-sub" aria-live="polite"></p>
+      <div class="stage" id="stage">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="hud"></canvas>
+      </div>
+      <details class="tech">
+        <summary>Technical details</summary>
+        <dl class="readings">
+          <div><dt>Faces in frame</dt><dd id="r-faces">—</dd></div>
+          <div><dt>Detector confidence</dt><dd id="r-score">—</dd></div>
+          <div><dt>Face size</dt><dd id="r-size">—</dd></div>
+          <div><dt>Sharpness</dt><dd id="r-sharp">—</dd></div>
+          <div><dt>Yaw</dt><dd id="r-yaw">—</dd></div>
+          <div><dt>Pitch</dt><dd id="r-pitch">—</dd></div>
+          <div><dt>Roll</dt><dd id="r-roll">—</dd></div>
+        </dl>
+      </details>
+      <button class="btn quiet" type="button" data-cancel>Cancel</button>
+    </section>
+
+    <section class="screen center" id="s-process" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <h1 id="process-title">Checking your photos</h1>
+      <p class="lede" role="status">This usually takes a few seconds. Please keep this page open.</p>
+    </section>
+
+    <section class="screen center" id="s-result" hidden>
+      <div class="badge" id="res-badge" aria-hidden="true"><svg viewBox="0 0 24 24" id="res-icon"></svg></div>
+      <h1 id="res-title"></h1>
+      <p class="lede" id="res-detail"></p>
+      <p class="reference" id="res-ref" hidden></p>
+      <button class="btn primary" id="res-action" type="button" hidden></button>
+    </section>
+
+    <p class="foot">Photos are processed in memory and never saved. Only an encrypted numeric faceprint is kept.</p>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+const lerp = (a, b, t) => a + (b - a) * t;
+const SCREENS = ["invite", "sent", "consent", "camera", "capture", "process", "result"];
+const video = $("video"), hud = $("hud"), stage = $("stage");
+const probeCanvas = document.createElement("canvas");
+const capCanvas = document.createElement("canvas");
+
+const state = {
+  session: null, mode: null, minTurn: 12, reference: null, maskedEmail: "",
+  active: false, submitting: false, latest: null, latestAt: 0,
+  progress: 0, progressTarget: 0, outcome: null, cancelled: false,
+};
+
+const ISSUE_TEXT = {
+  no_face: "We can't see your face yet.",
+  multiple: "Make sure you're the only one in view.",
+  low_confidence: "Find better lighting.",
+  too_far: "Move a little closer.",
+  cut_off: "Center your face in the oval.",
+  blurry: "Hold still for a moment.",
+};
+
+const ICONS = {
+  ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  bad: '<path d="M6 6l12 12M18 6L6 18"/>',
+  neutral: '<path d="M6 12h12"/>',
+};
+
+function show(name) {
+  for (const s of SCREENS) $("s-" + s).hidden = s !== name;
+}
+
+async function api(url, body) {
+  const res = await fetch(url, { method: "POST", body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(typeof data.detail === "string" ? data.detail : "Something went wrong.");
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function form(fields) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+  return fd;
+}
+
+function snap(canvas, quality) {
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  return new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
+}
+
+function showResult({ kind, title, detail, action }) {
+  $("res-badge").className = "badge " + kind;
+  $("res-icon").innerHTML = ICONS[kind];
+  $("res-title").textContent = title;
+  $("res-detail").textContent = detail;
+  $("res-ref").hidden = !state.reference;
+  $("res-ref").textContent = state.reference ? "Reference " + state.reference : "";
+  const btn = $("res-action");
+  btn.hidden = !action;
+  if (action) {
+    btn.textContent = action.label;
+    btn.onclick = action.run;
+  }
+  show("result");
+}
+
+function endCamera() {
+  state.active = false;
+  const stream = video.srcObject;
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  video.srcObject = null;
+}
+
+$("invite-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("email").value.trim();
+  $("invite-msg").textContent = "";
+  if (!email) { $("email").focus(); $("invite-msg").textContent = "Enter your email address."; return; }
+  const btn = $("invite-btn");
+  btn.disabled = true;
+  btn.textContent = "Sending…";
+  try {
+    const out = await api("/api/invite", form({ email }));
+    $("sent-email").textContent = email;
+    $("console-note").hidden = out.delivery !== "console";
+    show("sent");
+  } catch (err) {
+    $("invite-msg").textContent = err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Email me a link";
+  }
+});
+$("again").addEventListener("click", () => show("invite"));
+
+$("agree").addEventListener("change", (e) => { $("consent-btn").disabled = !e.target.checked; });
+$("consent-btn").addEventListener("click", async () => {
+  $("consent-btn").disabled = true;
+  $("consent-msg").textContent = "";
+  try {
+    await api("/api/consent", form({ session: state.session }));
+    show("camera");
+  } catch (err) {
+    $("consent-msg").textContent = err.message;
+    $("consent-btn").disabled = false;
+  }
+});
+
+document.querySelectorAll("[data-cancel]").forEach((b) =>
+  b.addEventListener("click", () => {
+    state.cancelled = true;
+    endCamera();
+    showResult({
+      kind: "neutral",
+      title: "Verification cancelled",
+      detail: "Nothing was saved. Reload this page to start again.",
+    });
+  })
+);
+
+$("cam-btn").addEventListener("click", async () => {
+  $("cam-msg").textContent = "";
+  $("cam-btn").disabled = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 640, height: 480, facingMode: "user" },
+      audio: false,
+    });
+    video.srcObject = stream;
+    await video.play();
+    state.active = true;
+    probeLoop();
+    startCapture();
+  } catch {
+    $("cam-msg").textContent = "Camera access is blocked. Allow it in your browser's site settings, then try again.";
+  } finally {
+    $("cam-btn").disabled = false;
+  }
+});
+
+function applyProbe(r) {
+  state.latest = r;
+  state.latestAt = performance.now();
+  $("r-faces").textContent = r.faces;
+  $("r-score").textContent = r.score ?? "—";
+  $("r-size").textContent = r.box ? Math.round(r.box[2] * 100) + "% of frame" : "—";
+  $("r-sharp").textContent = r.sharpness ?? "—";
+  $("r-yaw").textContent = r.pose ? r.pose.yaw + "°" : "—";
+  $("r-pitch").textContent = r.pose ? r.pose.pitch + "°" : "—";
+  $("r-roll").textContent = r.pose ? r.pose.roll + "°" : "—";
+}
+
+async function probeLoop() {
+  while (state.active) {
+    if (video.readyState >= 2 && !state.submitting) {
+      try {
+        const res = await fetch("/api/probe", {
+          method: "POST",
+          body: form({ session: state.session, frame: await snap(probeCanvas, 0.7) }),
+        });
+        if (res.status === 401) {
+          endCamera();
+          showResult({ kind: "bad", title: "This link has expired", detail: "Request a new link to continue.", action: { label: "Request a new link", run: () => show("invite") } });
+          return;
+        }
+        if (res.ok) applyProbe(await res.json());
+      } catch {
+        await sleep(700);
+      }
+    }
+    await sleep(40);
+  }
+}
+
+const isFresh = () => performance.now() - state.latestAt < 1000;
+const isReady = () => state.latest && state.latest.ready && isFresh();
+
+async function waitFor(cond, ms, tick) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    if (state.cancelled) throw new Error("cancelled");
+    if (tick) tick();
+    if (cond()) return true;
+    await sleep(80);
+  }
+  return false;
+}
+
+function centerHint() {
+  const r = state.latest;
+  let text = "Keep your face inside the oval.";
+  if (r && isFresh()) {
+    if (r.issues && r.issues[0]) text = ISSUE_TEXT[r.issues[0]];
+    else if (r.pose && Math.abs(r.pose.yaw) >= 10) text = "Face the camera directly.";
+  } else if (r) {
+    text = ISSUE_TEXT.no_face;
+  }
+  $("step-sub").textContent = text;
+}
+
+function setStep(i, title, sub) {
+  $("step-count").textContent = `Step ${i + 1} of 3`;
+  $("step-title").textContent = title;
+  $("step-sub").textContent = sub;
+}
+
+async function waitForTurn(anchorYaw, previousSign) {
+  const target = state.minTurn + 3;
+  const base = previousSign === 0 ? 1 : 2;
+  const t0 = performance.now();
+  while (performance.now() - t0 < 25000) {
+    if (state.cancelled) throw new Error("cancelled");
+    const r = state.latest;
+    if (r && r.pose && r.faces === 1 && isFresh()) {
+      const d = r.pose.yaw - anchorYaw;
+      const toward = previousSign === 0 ? Math.abs(d) : -previousSign * d;
+      state.progressTarget = base + clamp(toward / target, 0, 1);
+      if (toward >= target) return Math.sign(d);
+    }
+    await sleep(60);
+  }
+  throw new Error("We didn't see you turn your head. Turn slowly and keep your face in view.");
+}
+
+async function runCapture() {
+  const photos = [];
+  state.progressTarget = 0;
+  setStep(0, "Look straight ahead", "Keep your face inside the oval.");
+  await sleep(500);
+  const centered = () => isReady() && Math.abs(state.latest.pose.yaw) < 10;
+  if (!(await waitFor(centered, 20000, centerHint))) throw new Error("We couldn't get a clear view of your face. Try better lighting and face the camera.");
+  await sleep(500);
+  if (!(await waitFor(centered, 4000, centerHint))) throw new Error("We couldn't get a steady view of your face. Hold still and try again.");
+  photos.push(await snap(capCanvas, 0.92));
+  const anchorYaw = state.latest.pose.yaw;
+  if (state.mode === "enroll") {
+    await sleep(500);
+    photos.push(await snap(capCanvas, 0.92));
+  }
+  state.progressTarget = 1;
+
+  setStep(1, "Slowly turn your head to one side", "Keep looking at the screen.");
+  const first = await waitForTurn(anchorYaw, 0);
+  photos.push(await snap(capCanvas, 0.92));
+  await sleep(150);
+  photos.push(await snap(capCanvas, 0.92));
+  state.progressTarget = 2;
+
+  setStep(2, "Now turn the other way", "Pass through the middle and keep going.");
+  await waitForTurn(anchorYaw, first);
+  photos.push(await snap(capCanvas, 0.92));
+  await sleep(150);
+  photos.push(await snap(capCanvas, 0.92));
+  state.progressTarget = 3;
+  await sleep(350);
+  return photos;
+}
+
+async function submit(photos) {
+  state.submitting = true;
+  $("process-title").textContent = state.mode === "enroll" ? "Setting up your face" : "Checking your photos";
+  show("process");
+  if (state.mode === "enroll") {
+    const fd = form({ session: state.session });
+    photos.forEach((p, i) => fd.append("photos", p, `photo${i}.jpg`));
+    await api("/api/enroll", fd);
+    state.outcome = "ok";
+    endCamera();
+    showResult({ kind: "ok", title: "You're all set", detail: `Your face is set up for ${state.maskedEmail}. Request a new link whenever you need to verify.` });
+    return;
+  }
+  const { token } = await (await fetch("/api/challenge")).json();
+  const fd = form({ session: state.session, challenge: token });
+  photos.forEach((p, i) => fd.append("frames", p, `frame${i}.jpg`));
+  const out = await api("/api/verify", fd);
+  if (out.verified) {
+    state.outcome = "ok";
+    endCamera();
+    showResult({ kind: "ok", title: "Verification complete", detail: "Your identity has been confirmed. You can close this window." });
+    return;
+  }
+  state.outcome = "bad";
+  const left = out.attempts_left;
+  const retry = left > 0 ? { label: "Try again", run: restartCapture } : null;
+  showResult({
+    kind: "bad",
+    title: "We couldn't verify you",
+    detail: left > 0 ? `${out.reason} You have ${left} ${left === 1 ? "attempt" : "attempts"} left.` : `${out.reason} Please try again later.`,
+    action: retry,
+  });
+}
+
+function restartCapture() {
+  if (!state.active) { show("camera"); return; }
+  startCapture();
+}
+
+async function startCapture() {
+  state.cancelled = false;
+  state.submitting = false;
+  state.outcome = null;
+  state.progressTarget = 0;
+  state.progress = 0;
+  show("capture");
+  try {
+    const photos = await runCapture();
+    await submit(photos);
+  } catch (err) {
+    state.submitting = false;
+    if (state.cancelled || err.message === "cancelled") return;
+    if (err.status === 401) {
+      endCamera();
+      showResult({ kind: "bad", title: "This link has expired", detail: err.message, action: { label: "Request a new link", run: () => show("invite") } });
+      return;
+    }
+    const terminal = err.status === 429;
+    showResult({
+      kind: "bad",
+      title: "We couldn't finish",
+      detail: err.message,
+      action: terminal ? null : { label: "Try again", run: restartCapture },
+    });
+  }
+}
+
+const ctx = hud.getContext("2d");
+function fitHud() {
+  const r = stage.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  hud.width = Math.round(r.width * d);
+  hud.height = Math.round(r.height * d);
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+new ResizeObserver(fitHud).observe(stage);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function drawHud() {
+  requestAnimationFrame(drawHud);
+  if ($("s-capture").hidden) return;
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const cx = W / 2, cy = H / 2, rx = W * 0.3, ry = H * 0.38;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.rect(0, 0, W, H);
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill("evenodd");
+
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#dde3e8";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx + 12, ry + 12, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  state.progress = reduceMotion ? state.progressTarget : lerp(state.progress, state.progressTarget || 0, 0.15);
+  const p = clamp(state.progress / 3, 0, 1);
+  if (p > 0.004) {
+    ctx.strokeStyle = state.outcome === "bad" ? "#c2362b" : state.outcome === "ok" ? "#0f8a5f" : "#3438d1";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx + 12, ry + 12, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+    ctx.stroke();
+  }
+}
+
+async function initSession(token) {
+  try {
+    const info = await api("/api/session", form({ session: token }));
+    state.session = token;
+    state.mode = info.mode;
+    state.minTurn = info.min_turn;
+    state.reference = info.reference;
+    state.maskedEmail = info.email;
+    $("ref").textContent = info.reference;
+    $("ref").hidden = false;
+    $("use-text").textContent = info.mode === "enroll"
+      ? "To check that you're a live person and to create a numeric faceprint linked to your email."
+      : "To check that you're a live person and to compare your face with the faceprint on file.";
+    show(info.consented ? "camera" : "consent");
+  } catch (err) {
+    showResult({
+      kind: "bad",
+      title: "This link can't be used",
+      detail: err.message,
+      action: { label: "Request a new link", run: () => show("invite") },
+    });
+  }
+}
+
+fitHud();
+requestAnimationFrame(drawHud);
+const hashToken = new URLSearchParams(location.hash.slice(1)).get("t");
+if (hashToken) initSession(hashToken);
+else show("invite");
+</script>
+</body>
+</html>
